@@ -1,0 +1,2212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockFlow — Inventory & Order Intelligence</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#FAF9F6',
+            surface: '#FFFFFF',
+            sage: {
+              50: '#F0FDFA',
+              100: '#CCFBF1',
+              200: '#99F6E4',
+              500: '#14B8A6',
+              600: '#0D9488',
+              700: '#0F766E',
+              800: '#115E59',
+              900: '#134E4A',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* Custom scrollbar & smooth micro-interactions */
+    body {
+      background-color: #FAF9F6;
+      color: #1E293B;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Slide-over drawer transitions */
+    .drawer-backdrop {
+      transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer-panel {
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer-closed .drawer-backdrop {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .drawer-closed .drawer-panel {
+      transform: translateX(100%);
+    }
+    .drawer-open .drawer-backdrop {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .drawer-open .drawer-panel {
+      transform: translateX(0);
+    }
+    /* Toast slide-up animation */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-enter {
+      animation: toastIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    /* Subtle custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sage-100 selection:text-sage-900">
+
+  <!-- =====================================================================
+       LOGIN / ROLE GATE SCREEN
+  ====================================================================== -->
+  <div id="login-screen" class="min-h-screen flex flex-col justify-center items-center px-4 py-12 bg-gradient-to-br from-[#FAF9F6] via-[#F0FDFA] to-[#F8FAFC]">
+    <div class="w-full max-w-xl">
+      <!-- Brand Header -->
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-sage-700 text-white shadow-lg shadow-sage-700/20 mb-4">
+          <i data-lucide="layers" class="w-7 h-7"></i>
+        </div>
+        <h1 class="font-display text-3xl font-extrabold tracking-tight text-slate-900">StockFlow</h1>
+        <p class="text-slate-500 mt-1.5 text-sm sm:text-base">Effortless Inventory &amp; Order Intelligence for Growing Shops</p>
+      </div>
+
+      <!-- Quick-Login Workspace Card -->
+      <div class="bg-white border border-slate-200/90 rounded-2xl shadow-sm p-6 sm:p-8">
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <h2 class="font-display text-lg font-bold text-slate-900">Choose Workspace Role</h2>
+            <p class="text-xs text-slate-500 mt-0.5">One-click demo sign-in with Role-Based Access Control (RBAC)</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-sage-50 text-sage-800 border border-sage-200/70">
+            <span class="w-1.5 h-1.5 rounded-full bg-sage-600 animate-pulse"></span>
+            Demo Ready
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Admin / Owner Quick Login -->
+          <button onclick="loginAs('usr_admin')" class="group text-left p-5 rounded-2xl border-2 border-slate-200 hover:border-sage-700 bg-white hover:bg-sage-50/40 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-sage-600/30">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-xl bg-sage-100 text-sage-800 flex items-center justify-center font-display font-bold text-sm">EV</div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sage-700 text-white">ADMIN / OWNER</span>
+            </div>
+            <div class="font-display font-bold text-slate-900 group-hover:text-sage-800 transition-colors">Elena Vance</div>
+            <div class="text-xs text-slate-500 mt-0.5">elena@stockflow.local</div>
+            <ul class="mt-4 space-y-1.5 text-xs text-slate-600 border-t border-slate-100 pt-3">
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-sage-700"></i> Full profit margins &amp; unit costs</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-sage-700"></i> Add/edit SKUs, pricing &amp; CSVs</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-sage-700"></i> Orders, restocks &amp; team settings</li>
+            </ul>
+          </button>
+
+          <!-- Staff / Operator Quick Login -->
+          <button onclick="loginAs('usr_staff')" class="group text-left p-5 rounded-2xl border-2 border-slate-200 hover:border-sage-700 bg-white hover:bg-sage-50/40 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-sage-600/30">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-900 flex items-center justify-center font-display font-bold text-sm">MC</div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900">STAFF / OPERATOR</span>
+            </div>
+            <div class="font-display font-bold text-slate-900 group-hover:text-sage-800 transition-colors">Marcus Cole</div>
+            <div class="text-xs text-slate-500 mt-0.5">marcus@stockflow.local</div>
+            <ul class="mt-4 space-y-1.5 text-xs text-slate-600 border-t border-slate-100 pt-3">
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-sage-700"></i> Create, fulfill &amp; cancel orders</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-sage-700"></i> Log restocks &amp; damage write-offs</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400"></i> Unit cost &amp; profit margins masked</li>
+            </ul>
+          </button>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span>Pre-loaded with 16 SKUs, 12 orders &amp; 28 audit events</span>
+          <button onclick="resetDemoDatabase(true)" class="text-sage-700 hover:text-sage-900 font-medium inline-flex items-center gap-1">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Seed Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MAIN AUTHENTICATED APPLICATION SHELL
+  ====================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex bg-[#FAF9F6]">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/30 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- Persistent Collapsible Left Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-white border-r border-slate-200/90 flex flex-col justify-between transition-all duration-300 -translate-x-full lg:translate-x-0">
+      <div>
+        <!-- Sidebar Top Brand -->
+        <div class="h-16 px-4 flex items-center justify-between border-b border-slate-100">
+          <div class="flex items-center gap-2.5 overflow-hidden">
+            <div class="w-9 h-9 rounded-xl bg-sage-700 text-white flex items-center justify-center shrink-0 shadow-xs">
+              <i data-lucide="layers" class="w-5 h-5"></i>
+            </div>
+            <div class="sidebar-label truncate">
+              <div class="font-display font-extrabold text-base text-slate-900 leading-tight">StockFlow</div>
+              <div class="text-[11px] text-slate-400 font-medium">Artisan Goods Co.</div>
+            </div>
+          </div>
+          <button onclick="toggleSidebarCollapse()" title="Toggle sidebar width" class="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+            <i data-lucide="panel-left-close" id="collapse-icon" class="w-4 h-4"></i>
+          </button>
+          <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="p-3 space-y-1">
+          <button onclick="navigateTo('dashboard')" data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+            <i data-lucide="layout-dashboard" class="w-4.5 h-4.5 shrink-0"></i>
+            <span class="sidebar-label truncate">Dashboard</span>
+          </button>
+          <button onclick="navigateTo('inventory')" data-nav="inventory" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+            <span class="flex items-center gap-3 truncate">
+              <i data-lucide="package" class="w-4.5 h-4.5 shrink-0"></i>
+              <span class="sidebar-label truncate">Inventory</span>
+            </span>
+            <span id="nav-low-stock-badge" class="sidebar-label hidden px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-100 text-amber-900 tabular-nums">0</span>
+          </button>
+          <button onclick="navigateTo('orders')" data-nav="orders" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+            <span class="flex items-center gap-3 truncate">
+              <i data-lucide="shopping-bag" class="w-4.5 h-4.5 shrink-0"></i>
+              <span class="sidebar-label truncate">Orders</span>
+            </span>
+            <span id="nav-pending-orders-badge" class="sidebar-label hidden px-2 py-0.5 text-[11px] font-semibold rounded-full bg-sage-100 text-sage-800 tabular-nums">0</span>
+          </button>
+          <button onclick="navigateTo('movements')" data-nav="movements" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+            <i data-lucide="history" class="w-4.5 h-4.5 shrink-0"></i>
+            <span class="sidebar-label truncate">Stock Movements</span>
+          </button>
+          <button onclick="navigateTo('settings')" data-nav="settings" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+            <i data-lucide="settings" class="w-4.5 h-4.5 shrink-0"></i>
+            <span class="sidebar-label truncate">Settings &amp; Team</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Sidebar Bottom Active User Card -->
+      <div class="p-3 border-t border-slate-100">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="sidebar-user-avatar" class="w-8 h-8 rounded-lg bg-sage-700 text-white flex items-center justify-center font-display font-bold text-xs shrink-0">EV</div>
+            <div class="sidebar-label min-w-0">
+              <div id="sidebar-user-name" class="text-xs font-semibold text-slate-900 truncate">Elena Vance</div>
+              <div id="sidebar-user-role" class="text-[11px] text-sage-700 font-medium truncate">Admin / Owner</div>
+            </div>
+          </div>
+          <button onclick="logout()" title="Switch / Sign out" class="sidebar-label p-1.5 rounded-lg text-slate-400 hover:text-rose-700 hover:bg-rose-50 transition-colors">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Sticky Top Header Bar -->
+      <header class="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div>
+            <h1 id="page-title" class="font-display text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Executive Dashboard</h1>
+          </div>
+        </div>
+
+        <!-- Top Right Actions & Live RBAC Role Switcher Pill -->
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <!-- Instant Role Switcher Pill for Demo Evaluators -->
+          <div class="hidden sm:flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80" title="Switch role anytime to test RBAC permissions">
+            <button onclick="switchRole('usr_admin')" id="role-pill-admin" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all">Admin</button>
+            <button onclick="switchRole('usr_staff')" id="role-pill-staff" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all">Staff</button>
+          </div>
+
+          <button onclick="openRestockDrawer()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-sage-800 bg-sage-50 hover:bg-sage-100 border border-sage-200/80 transition-colors">
+            <i data-lucide="package-plus" class="w-4 h-4"></i>
+            <span class="hidden md:inline">Log Restock</span>
+          </button>
+
+          <button onclick="openOrderDrawer()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-sage-700 hover:bg-sage-800 shadow-xs transition-colors">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>New Order</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main View Container -->
+      <main class="flex-1 px-4 sm:px-8 py-6 max-w-7xl w-full mx-auto">
+
+        <!-- =================================================================
+             VIEW 1: EXECUTIVE DASHBOARD
+        ================================================================== -->
+        <section id="view-dashboard" class="space-y-6">
+          <!-- 4 KPI Cards -->
+          <div id="dashboard-kpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+
+          <!-- Middle Row: 7-Day Revenue & Order Chart + Low-Stock Action Widget -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Chart Card (2 cols) -->
+            <div class="lg:col-span-2 bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <h2 class="font-display font-bold text-base text-slate-900">7-Day Order Volume &amp; Revenue</h2>
+                  <p class="text-xs text-slate-500">Fulfilled &amp; pending customer orders across the past week</p>
+                </div>
+                <div class="flex items-center gap-4 text-xs font-medium">
+                  <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-sage-700"></span> Revenue ($)</span>
+                  <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Orders</span>
+                </div>
+              </div>
+              <div class="relative h-64 w-full">
+                <canvas id="revenueChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Low-Stock Action Widget (1 col) -->
+            <div class="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h2 class="font-display font-bold text-base text-slate-900">Low-Stock Alerts</h2>
+                    <p class="text-xs text-slate-500">At or below reorder point</p>
+                  </div>
+                </div>
+                <span id="dashboard-low-count" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 tabular-nums">0</span>
+              </div>
+              <div id="dashboard-low-stock-list" class="space-y-3 flex-1 overflow-y-auto max-h-64 pr-1"></div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Recent Stock Movements Feed -->
+          <div class="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-xs">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="font-display font-bold text-base text-slate-900">Recent Stock Movements</h2>
+                <p class="text-xs text-slate-500">Live immutable audit stream of inventory adjustments &amp; order deductions</p>
+              </div>
+              <button onclick="navigateTo('movements')" class="text-xs font-semibold text-sage-700 hover:text-sage-900 inline-flex items-center gap-1">
+                View Full Ledger <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div id="dashboard-recent-movements" class="divide-y divide-slate-100"></div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             VIEW 2: PRODUCT & SKU CATALOG (INVENTORY)
+        ================================================================== -->
+        <section id="view-inventory" class="hidden space-y-5">
+          <!-- Action Toolbar -->
+          <div class="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <!-- Search Input -->
+              <div class="relative flex-1 max-w-md">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="inv-search" oninput="renderInventory()" placeholder="Search product name or SKU (e.g. SF-104)..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-sage-600 transition-colors" />
+              </div>
+
+              <!-- Right Toolbar Buttons -->
+              <div class="flex flex-wrap items-center gap-2">
+                <!-- Low Stock Toggle -->
+                <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100/80 cursor-pointer text-xs font-semibold text-slate-700 select-none">
+                  <input type="checkbox" id="inv-low-only" onchange="renderInventory()" class="rounded text-sage-700 focus:ring-sage-600" />
+                  <span>Low Stock Only</span>
+                </label>
+
+                <!-- Export CSV -->
+                <button onclick="exportInventoryCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors">
+                  <i data-lucide="download" class="w-3.5 h-3.5 text-slate-500"></i>
+                  <span>Export CSV</span>
+                </button>
+
+                <!-- Import CSV (Admin Only) -->
+                <label id="btn-import-csv" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition-colors">
+                  <i data-lucide="upload" class="w-3.5 h-3.5 text-slate-500"></i>
+                  <span>Import CSV</span>
+                  <input type="file" id="csv-upload-input" accept=".csv" onchange="handleCSVUpload(event)" class="hidden" />
+                </label>
+
+                <!-- Add Product (Admin Only) -->
+                <button id="btn-add-product" onclick="openProductDrawer()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sage-700 hover:bg-sage-800 text-white text-xs font-semibold shadow-xs transition-colors">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>Add Product</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Category Filter Pills -->
+            <div id="inv-category-pills" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+          </div>
+
+          <!-- Inventory Data Table -->
+          <div class="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">SKU &amp; Product</th>
+                    <th class="py-3.5 px-4">Category</th>
+                    <th class="py-3.5 px-4 text-right admin-only-col">Unit Cost</th>
+                    <th class="py-3.5 px-4 text-right">Selling Price</th>
+                    <th class="py-3.5 px-4 text-right">In Stock</th>
+                    <th class="py-3.5 px-4">Status</th>
+                    <th class="py-3.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="inventory-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             VIEW 3: ORDER LOG & ATOMIC FULFILLMENT
+        ================================================================== -->
+        <section id="view-orders" class="hidden space-y-5">
+          <!-- Orders Filter Bar -->
+          <div class="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <!-- Status Filter Tabs -->
+            <div id="order-status-tabs" class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl w-fit"></div>
+
+            <!-- Search + New Order -->
+            <div class="flex items-center gap-2.5">
+              <div class="relative flex-1 sm:w-64">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="order-search" oninput="renderOrders()" placeholder="Order # or customer..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-sage-600" />
+              </div>
+              <button onclick="openOrderDrawer()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sage-700 hover:bg-sage-800 text-white text-xs font-semibold shadow-xs shrink-0">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Create Order</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Orders Table -->
+          <div class="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">Order #</th>
+                    <th class="py-3.5 px-4">Customer</th>
+                    <th class="py-3.5 px-4">Items</th>
+                    <th class="py-3.5 px-4 text-right">Total</th>
+                    <th class="py-3.5 px-4">Status</th>
+                    <th class="py-3.5 px-4">Date &amp; Staff</th>
+                    <th class="py-3.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="orders-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             VIEW 4: IMMUTABLE STOCK MOVEMENTS AUDIT LEDGER
+        ================================================================== -->
+        <section id="view-movements" class="hidden space-y-5">
+          <div class="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="relative flex-1 max-w-md">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="mov-search" oninput="renderMovements()" placeholder="Search SKU, product, reference, or staff..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-sage-600" />
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="mov-reason-filter" onchange="renderMovements()" class="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:border-sage-600">
+                <option value="ALL">All Movement Reasons</option>
+                <option value="ORDER_OUTBOUND">Order Outbound (-)</option>
+                <option value="ORDER_CANCELLED_RESTORE">Order Cancelled Restore (+)</option>
+                <option value="SUPPLIER_RESTOCK">Supplier Restock (+)</option>
+                <option value="DAMAGED_ADJUSTMENT">Damaged / Write-off (-)</option>
+                <option value="INITIAL_STOCK">Initial Stock (+)</option>
+              </select>
+              <button onclick="openRestockDrawer()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sage-700 hover:bg-sage-800 text-white text-xs font-semibold">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                <span>Log Adjustment</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">Timestamp</th>
+                    <th class="py-3.5 px-4">Product / SKU</th>
+                    <th class="py-3.5 px-4 text-right">Qty Change</th>
+                    <th class="py-3.5 px-4">Reason</th>
+                    <th class="py-3.5 px-4">Reference &amp; Note</th>
+                    <th class="py-3.5 px-4">Recorded By</th>
+                  </tr>
+                </thead>
+                <tbody id="movements-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             VIEW 5: SETTINGS, TEAM & DEMO DATA CONTROLS
+        ================================================================== -->
+        <section id="view-settings" class="hidden space-y-6 max-w-4xl">
+          <!-- Team & RBAC Permissions Matrix -->
+          <div class="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs">
+            <h2 class="font-display font-bold text-base text-slate-900">Team Members &amp; Role-Based Access Control</h2>
+            <p class="text-xs text-slate-500 mt-0.5 mb-5">Switch active users anytime to inspect how StockFlow enforces data privacy and operational permissions.</p>
+
+            <div id="team-members-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+
+            <div class="mt-6 pt-5 border-t border-slate-100">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Permission Comparison</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-slate-500">
+                      <th class="py-2 pr-4 font-semibold">Capability</th>
+                      <th class="py-2 px-4 font-semibold text-sage-800">Admin / Owner</th>
+                      <th class="py-2 px-4 font-semibold text-amber-800">Staff / Operator</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-slate-700">
+                    <tr><td class="py-2.5 pr-4">Create, Fulfill &amp; Cancel Orders (Atomic Stock)</td><td class="py-2.5 px-4 text-emerald-700 font-semibold">Allowed</td><td class="py-2.5 px-4 text-emerald-700 font-semibold">Allowed</td></tr>
+                    <tr><td class="py-2.5 pr-4">Log Supplier Restocks &amp; Damaged Write-Offs</td><td class="py-2.5 px-4 text-emerald-700 font-semibold">Allowed</td><td class="py-2.5 px-4 text-emerald-700 font-semibold">Allowed</td></tr>
+                    <tr><td class="py-2.5 pr-4">View Unit Costs &amp; Gross Margin Analytics</td><td class="py-2.5 px-4 text-emerald-700 font-semibold">Allowed</td><td class="py-2.5 px-4 text-slate-400">Masked / Hidden</td></tr>
+                    <tr><td class="py-2.5 pr-4">Create/Edit SKUs, Pricing &amp; Bulk CSV Import</td><td class="py-2.5 px-4 text-emerald-700 font-semibold">Allowed</td><td class="py-2.5 px-4 text-slate-400">Restricted</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Demo Database Management -->
+          <div class="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-display font-bold text-base text-slate-900">Reset LocalStorage Demo Database</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Restore all 16 products, 12 orders, and 28 stock movement logs back to their original seeded state.</p>
+            </div>
+            <button onclick="resetDemoDatabase(false)" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold shrink-0 transition-colors">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              <span>Reset Demo Data</span>
+            </button>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       SLIDE-OVER DRAWER 1: CREATE NEW ORDER (ATOMIC TRANSACTION BUILDER)
+  ====================================================================== -->
+  <div id="drawer-order" class="fixed inset-0 z-50 drawer-closed pointer-events-none">
+    <div onclick="closeAllDrawers()" class="drawer-backdrop fixed inset-0 bg-slate-900/35 backdrop-blur-xs"></div>
+    <div class="drawer-panel fixed top-0 right-0 h-full w-full max-w-lg bg-white shadow-2xl border-l border-slate-200 flex flex-col pointer-events-auto">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-lg text-slate-900">Create Customer Order</h3>
+          <p class="text-xs text-slate-500">Atomically deducts stock &amp; writes outbound ledger entries</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="order-form" onsubmit="submitNewOrder(event)" class="flex-1 overflow-y-auto p-6 space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Customer Name *</label>
+            <input type="text" id="order-customer-name" required placeholder="e.g. Maple Street Cafe" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-sage-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Initial Order Status</label>
+            <select id="order-initial-status" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-sage-600">
+              <option value="PENDING">Pending (Reserved)</option>
+              <option value="FULFILLED">Fulfilled (Dispatched)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Line Items Builder -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-semibold text-slate-700">Order Line Items *</label>
+            <button type="button" onclick="addOrderLineItem()" class="inline-flex items-center gap-1 text-xs font-semibold text-sage-700 hover:text-sage-900">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Add Product Row
+            </button>
+          </div>
+          <div id="order-line-items" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Order Summary Box -->
+        <div class="p-4 rounded-2xl bg-sage-50/70 border border-sage-200/70 space-y-2">
+          <div class="flex items-center justify-between text-xs text-slate-600">
+            <span>Total Units Reserved</span>
+            <span id="order-summary-units" class="font-semibold tabular-nums">0 units</span>
+          </div>
+          <div class="flex items-center justify-between text-base font-display font-bold text-slate-900 pt-2 border-t border-sage-200/60">
+            <span>Order Total</span>
+            <span id="order-summary-total" class="text-sage-800 tabular-nums">$0.00</span>
+          </div>
+        </div>
+      </form>
+
+      <div class="px-6 py-4 border-t border-slate-200 bg-slate-50/70 flex items-center justify-end gap-3">
+        <button type="button" onclick="closeAllDrawers()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70">Cancel</button>
+        <button type="submit" form="order-form" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-sage-700 hover:bg-sage-800 shadow-xs">
+          Confirm &amp; Deduct Stock
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       SLIDE-OVER DRAWER 2: ADD / EDIT PRODUCT (ADMIN ONLY)
+  ====================================================================== -->
+  <div id="drawer-product" class="fixed inset-0 z-50 drawer-closed pointer-events-none">
+    <div onclick="closeAllDrawers()" class="drawer-backdrop fixed inset-0 bg-slate-900/35 backdrop-blur-xs"></div>
+    <div class="drawer-panel fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl border-l border-slate-200 flex flex-col pointer-events-auto">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 id="product-drawer-title" class="font-display font-bold text-lg text-slate-900">Add New Product</h3>
+          <p class="text-xs text-slate-500">Manage catalog SKU details, pricing &amp; reorder threshold</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="product-form" onsubmit="submitProductForm(event)" class="flex-1 overflow-y-auto p-6 space-y-4">
+        <input type="hidden" id="prod-edit-id" />
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">SKU Code *</label>
+            <input type="text" id="prod-sku" required placeholder="e.g. SF-117" class="w-full px-3.5 py-2 text-sm uppercase bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-sage-600 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Category *</label>
+            <select id="prod-category" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-sage-600">
+              <option value="Ceramics & Home">Ceramics &amp; Home</option>
+              <option value="Organic Pantry">Organic Pantry</option>
+              <option value="Textiles & Living">Textiles &amp; Living</option>
+              <option value="Stationery & Goods">Stationery &amp; Goods</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Product Name *</label>
+          <input type="text" id="prod-name" required placeholder="e.g. Hand-Thrown Matcha Bowl" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-sage-600" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Unit Cost ($) *</label>
+            <input type="number" id="prod-cost" step="0.01" min="0.01" required placeholder="14.00" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-sage-600 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Selling Price ($) *</label>
+            <input type="number" id="prod-price" step="0.01" min="0.01" required placeholder="36.00" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-sage-600 tabular-nums" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div id="prod-initial-stock-wrap">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Initial Stock Qty *</label>
+            <input type="number" id="prod-stock" min="0" step="1" required placeholder="25" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-sage-600 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Reorder Alert Threshold *</label>
+            <input type="number" id="prod-reorder" min="0" step="1" required placeholder="8" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-sage-600 tabular-nums" />
+          </div>
+        </div>
+      </form>
+
+      <div class="px-6 py-4 border-t border-slate-200 bg-slate-50/70 flex items-center justify-end gap-3">
+        <button type="button" onclick="closeAllDrawers()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70">Cancel</button>
+        <button type="submit" form="product-form" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-sage-700 hover:bg-sage-800 shadow-xs">Save Product</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       SLIDE-OVER DRAWER 3: QUICK RESTOCK & DAMAGE ADJUSTMENT
+  ====================================================================== -->
+  <div id="drawer-restock" class="fixed inset-0 z-50 drawer-closed pointer-events-none">
+    <div onclick="closeAllDrawers()" class="drawer-backdrop fixed inset-0 bg-slate-900/35 backdrop-blur-xs"></div>
+    <div class="drawer-panel fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl border-l border-slate-200 flex flex-col pointer-events-auto">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-lg text-slate-900">Stock Restock &amp; Adjustment</h3>
+          <p class="text-xs text-slate-500">Record supplier deliveries (+) or damaged/expired write-offs (-)</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="restock-form" onsubmit="submitRestockForm(event)" class="flex-1 overflow-y-auto p-6 space-y-5">
+        <!-- Adjustment Mode Toggle -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-2">Movement Type</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="adj-type-restock" onclick="setAdjustmentType('SUPPLIER_RESTOCK')" class="py-2.5 px-3 rounded-xl border-2 text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i> Supplier Restock (+)
+            </button>
+            <button type="button" id="adj-type-damage" onclick="setAdjustmentType('DAMAGED_ADJUSTMENT')" class="py-2.5 px-3 rounded-xl border-2 text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+              <i data-lucide="minus-circle" class="w-4 h-4"></i> Damaged / Loss (-)
+            </button>
+          </div>
+          <input type="hidden" id="adj-reason" value="SUPPLIER_RESTOCK" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Select Product *</label>
+          <select id="adj-product-id" onchange="updateAdjustmentPreview()" required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-sage-600"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Quantity *</label>
+            <input type="number" id="adj-qty" oninput="updateAdjustmentPreview()" min="1" step="1" required value="10" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-sage-600 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Reference / PO #</label>
+            <input type="text" id="adj-ref" placeholder="e.g. PO-2094" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-sage-600 tabular-nums" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Audit Note <span id="adj-note-req" class="text-rose-600 hidden">* (Required for write-offs)</span></label>
+          <textarea id="adj-note" rows="3" placeholder="Supplier delivery batch details or damage explanation..." class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-sage-600"></textarea>
+        </div>
+
+        <!-- Live Stock Preview Pill -->
+        <div id="adj-stock-preview" class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs"></div>
+      </form>
+
+      <div class="px-6 py-4 border-t border-slate-200 bg-slate-50/70 flex items-center justify-end gap-3">
+        <button type="button" onclick="closeAllDrawers()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70">Cancel</button>
+        <button type="submit" form="restock-form" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-sage-700 hover:bg-sage-800 shadow-xs">Record Stock Movement</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       ORDER DETAIL MODAL
+  ====================================================================== -->
+  <div id="order-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl max-w-lg w-full overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="modal-order-number" class="font-display font-bold text-lg text-slate-900 tabular-nums">ORD-1012</h3>
+          <p id="modal-order-meta" class="text-xs text-slate-500">Customer details</p>
+        </div>
+        <button onclick="closeOrderModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-order-body" class="p-6 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TOAST NOTIFICATION CONTAINER (BOTTOM RIGHT)
+  ====================================================================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- =====================================================================
+       APPLICATION LOGIC & RELATIONAL LOCALSTORAGE ENGINE
+  ====================================================================== -->
+  <script>
+    const DB_KEY = 'stockflow_db_v1';
+    let currentUser = null;
+    let activeView = 'dashboard';
+    let selectedCategory = 'All';
+    let selectedOrderStatus = 'ALL';
+    let revenueChartInstance = null;
+    let sidebarCollapsed = false;
+
+    // -----------------------------------------------------------------------
+    // 1. RELATIONAL SEED DATA GENERATOR (16 SKUs, 12 Orders, 28+ Movements)
+    // -----------------------------------------------------------------------
+    function buildSeedDatabase() {
+      const now = Date.now();
+      const dayMs = 24 * 60 * 60 * 1000;
+      const isoDaysAgo = (days, hourOffset = 10) => {
+        const d = new Date(now - days * dayMs);
+        d.setHours(hourOffset, Math.floor(Math.random() * 50), 0, 0);
+        return d.toISOString();
+      };
+
+      const users = [
+        { id: 'usr_admin', name: 'Elena Vance', email: 'elena@stockflow.local', role: 'ADMIN', avatar: 'EV' },
+        { id: 'usr_staff', name: 'Marcus Cole', email: 'marcus@stockflow.local', role: 'STAFF', avatar: 'MC' }
+      ];
+
+      // 16 Realistic Products across 4 Categories (4 low stock, 1 out of stock)
+      const products = [
+        { id: 'prd_01', sku: 'SF-101', name: 'Speckled Stoneware Mug', category: 'Ceramics & Home', unitCost: 9.50, sellingPrice: 24.00, stockQty: 34, reorderLevel: 10, isArchived: false, updatedAt: isoDaysAgo(1) },
+        { id: 'prd_02', sku: 'SF-102', name: 'Matte Clay Pour-Over Dripper', category: 'Ceramics & Home', unitCost: 14.00, sellingPrice: 36.00, stockQty: 6, reorderLevel: 8, isArchived: false, updatedAt: isoDaysAgo(0) }, // LOW STOCK
+        { id: 'prd_03', sku: 'SF-103', name: 'Fluted Terracotta Planter (6")', category: 'Ceramics & Home', unitCost: 11.00, sellingPrice: 28.00, stockQty: 19, reorderLevel: 6, isArchived: false, updatedAt: isoDaysAgo(2) },
+        { id: 'prd_04', sku: 'SF-104', name: 'Hand-Glazed Ramen Bowl', category: 'Ceramics & Home', unitCost: 13.50, sellingPrice: 34.00, stockQty: 0, reorderLevel: 6, isArchived: false, updatedAt: isoDaysAgo(0) }, // OUT OF STOCK
+        { id: 'prd_05', sku: 'SF-105', name: 'Ceremonial Uji Matcha Tin (40g)', category: 'Organic Pantry', unitCost: 15.00, sellingPrice: 38.00, stockQty: 22, reorderLevel: 8, isArchived: false, updatedAt: isoDaysAgo(1) },
+        { id: 'prd_06', sku: 'SF-106', name: 'Wildflower Raw Honeycomb Jar', category: 'Organic Pantry', unitCost: 8.25, sellingPrice: 21.00, stockQty: 5, reorderLevel: 10, isArchived: false, updatedAt: isoDaysAgo(0) }, // LOW STOCK
+        { id: 'prd_07', sku: 'SF-107', name: 'Cold-Pressed Arbequina Olive Oil', category: 'Organic Pantry', unitCost: 12.00, sellingPrice: 29.00, stockQty: 28, reorderLevel: 8, isArchived: false, updatedAt: isoDaysAgo(3) },
+        { id: 'prd_08', sku: 'SF-108', name: 'Single-Origin Ethiopian Beans (12oz)', category: 'Organic Pantry', unitCost: 7.50, sellingPrice: 19.50, stockQty: 41, reorderLevel: 12, isArchived: false, updatedAt: isoDaysAgo(1) },
+        { id: 'prd_09', sku: 'SF-109', name: 'Belgian Flax Linen Table Runner', category: 'Textiles & Living', unitCost: 18.00, sellingPrice: 46.00, stockQty: 14, reorderLevel: 5, isArchived: false, updatedAt: isoDaysAgo(2) },
+        { id: 'prd_10', sku: 'SF-110', name: 'Waffle Weave Organic Bath Towel', category: 'Textiles & Living', unitCost: 13.00, sellingPrice: 32.00, stockQty: 4, reorderLevel: 8, isArchived: false, updatedAt: isoDaysAgo(1) }, // LOW STOCK
+        { id: 'prd_11', sku: 'SF-111', name: 'Hand-Dyed Indigo Cushion Cover', category: 'Textiles & Living', unitCost: 10.50, sellingPrice: 27.00, stockQty: 17, reorderLevel: 6, isArchived: false, updatedAt: isoDaysAgo(4) },
+        { id: 'prd_12', sku: 'SF-112', name: 'Merino Wool Throw Blanket', category: 'Textiles & Living', unitCost: 38.00, sellingPrice: 92.00, stockQty: 9, reorderLevel: 4, isArchived: false, updatedAt: isoDaysAgo(2) },
+        { id: 'prd_13', sku: 'SF-113', name: 'Tomoe River Lay-Flat Notebook', category: 'Stationery & Goods', unitCost: 6.50, sellingPrice: 18.00, stockQty: 45, reorderLevel: 15, isArchived: false, updatedAt: isoDaysAgo(3) },
+        { id: 'prd_14', sku: 'SF-114', name: 'Solid Brass Hex Fountain Pen', category: 'Stationery & Goods', unitCost: 21.00, sellingPrice: 54.00, stockQty: 11, reorderLevel: 5, isArchived: false, updatedAt: isoDaysAgo(1) },
+        { id: 'prd_15', sku: 'SF-115', name: 'Hinoki Cypress Soy Candle (8oz)', category: 'Stationery & Goods', unitCost: 8.00, sellingPrice: 24.00, stockQty: 31, reorderLevel: 10, isArchived: false, updatedAt: isoDaysAgo(0) },
+        { id: 'prd_16', sku: 'SF-116', name: 'Letterpress Botanical Card Set', category: 'Stationery & Goods', unitCost: 4.50, sellingPrice: 14.00, stockQty: 52, reorderLevel: 15, isArchived: false, updatedAt: isoDaysAgo(5) }
+      ];
+
+      // 12 Realistic Orders across past 7 days
+      const orders = [
+        { id: 'ord_01', orderNumber: 'ORD-1001', customerName: 'Juniper & Rye Bakery', status: 'FULFILLED', totalAmount: 168.00, createdById: 'usr_admin', createdAt: isoDaysAgo(6, 11) },
+        { id: 'ord_02', orderNumber: 'ORD-1002', customerName: 'Clara Morales', status: 'FULFILLED', totalAmount: 98.00, createdById: 'usr_staff', createdAt: isoDaysAgo(6, 15) },
+        { id: 'ord_03', orderNumber: 'ORD-1003', customerName: 'Harborview Boutique Hotel', status: 'FULFILLED', totalAmount: 368.00, createdById: 'usr_admin', createdAt: isoDaysAgo(5, 10) },
+        { id: 'ord_04', orderNumber: 'ORD-1004', customerName: 'Devon Brooks', status: 'CANCELLED', totalAmount: 72.00, createdById: 'usr_staff', createdAt: isoDaysAgo(5, 16) },
+        { id: 'ord_05', orderNumber: 'ORD-1005', customerName: 'Kanso Tea House', status: 'FULFILLED', totalAmount: 266.00, createdById: 'usr_staff', createdAt: isoDaysAgo(4, 12) },
+        { id: 'ord_06', orderNumber: 'ORD-1006', customerName: 'Nadia Al-Mansoor', status: 'FULFILLED', totalAmount: 112.00, createdById: 'usr_admin', createdAt: isoDaysAgo(3, 14) },
+        { id: 'ord_07', orderNumber: 'ORD-1007', customerName: 'Solstice Wellness Studio', status: 'FULFILLED', totalAmount: 240.00, createdById: 'usr_staff', createdAt: isoDaysAgo(3, 17) },
+        { id: 'ord_08', orderNumber: 'ORD-1008', customerName: 'Liam O’Connor', status: 'FULFILLED', totalAmount: 87.50, createdById: 'usr_staff', createdAt: isoDaysAgo(2, 11) },
+        { id: 'ord_09', orderNumber: 'ORD-1009', customerName: 'Paper & Clay Concept Store', status: 'FULFILLED', totalAmount: 312.00, createdById: 'usr_admin', createdAt: isoDaysAgo(1, 10) },
+        { id: 'ord_10', orderNumber: 'ORD-1010', customerName: 'Hannah Lindqvist', status: 'PENDING', totalAmount: 118.00, createdById: 'usr_staff', createdAt: isoDaysAgo(1, 15) },
+        { id: 'ord_11', orderNumber: 'ORD-1011', customerName: 'Cedar Table Bistro', status: 'PENDING', totalAmount: 204.00, createdById: 'usr_admin', createdAt: isoDaysAgo(0, 9) },
+        { id: 'ord_12', orderNumber: 'ORD-1012', customerName: 'Mateo Silva', status: 'FULFILLED', totalAmount: 96.00, createdById: 'usr_staff', createdAt: isoDaysAgo(0, 13) }
+      ];
+
+      const orderItems = [
+        { id: 'oi_01', orderId: 'ord_01', productId: 'prd_01', quantity: 4, unitPrice: 24.00 },
+        { id: 'oi_02', orderId: 'ord_01', productId: 'prd_02', quantity: 2, unitPrice: 36.00 },
+        { id: 'oi_03', orderId: 'ord_02', productId: 'prd_05', quantity: 1, unitPrice: 38.00 },
+        { id: 'oi_04', orderId: 'ord_02', productId: 'prd_13', quantity: 2, unitPrice: 18.00 },
+        { id: 'oi_05', orderId: 'ord_02', productId: 'prd_15', quantity: 1, unitPrice: 24.00 },
+        { id: 'oi_06', orderId: 'ord_03', productId: 'prd_12', quantity: 4, unitPrice: 92.00 },
+        { id: 'oi_07', orderId: 'ord_04', productId: 'prd_02', quantity: 2, unitPrice: 36.00 },
+        { id: 'oi_08', orderId: 'ord_05', productId: 'prd_05', quantity: 5, unitPrice: 38.00 },
+        { id: 'oi_09', orderId: 'ord_05', productId: 'prd_06', quantity: 2, unitPrice: 21.00 },
+        { id: 'oi_10', orderId: 'ord_05', productId: 'prd_16', quantity: 1, unitPrice: 14.00 },
+        { id: 'oi_11', orderId: 'ord_06', productId: 'prd_09', quantity: 2, unitPrice: 46.00 },
+        { id: 'oi_12', orderId: 'ord_06', productId: 'prd_13', quantity: 1, unitPrice: 18.00 },
+        { id: 'oi_13', orderId: 'ord_07', productId: 'prd_15', quantity: 10, unitPrice: 24.00 },
+        { id: 'oi_14', orderId: 'ord_08', productId: 'prd_08', quantity: 3, unitPrice: 19.50 },
+        { id: 'oi_15', orderId: 'ord_08', productId: 'prd_07', quantity: 1, unitPrice: 29.00 },
+        { id: 'oi_16', orderId: 'ord_09', productId: 'prd_14', quantity: 4, unitPrice: 54.00 },
+        { id: 'oi_17', orderId: 'ord_09', productId: 'prd_01', quantity: 4, unitPrice: 24.00 },
+        { id: 'oi_18', orderId: 'ord_10', productId: 'prd_10', quantity: 2, unitPrice: 32.00 },
+        { id: 'oi_19', orderId: 'ord_10', productId: 'prd_11', quantity: 2, unitPrice: 27.00 },
+        { id: 'oi_20', orderId: 'ord_11', productId: 'prd_04', quantity: 6, unitPrice: 34.00 },
+        { id: 'oi_21', orderId: 'ord_12', productId: 'prd_01', quantity: 2, unitPrice: 24.00 },
+        { id: 'oi_22', orderId: 'ord_12', productId: 'prd_15', quantity: 2, unitPrice: 24.00 }
+      ];
+
+      // 28 Chronological Stock Movement Ledger Records
+      const stockMovements = [
+        { id: 'mov_28', productId: 'prd_15', changeQty: -2, reason: 'ORDER_OUTBOUND', note: 'Customer order fulfillment', referenceCode: 'ORD-1012', userId: 'usr_staff', createdAt: isoDaysAgo(0, 13) },
+        { id: 'mov_27', productId: 'prd_01', changeQty: -2, reason: 'ORDER_OUTBOUND', note: 'Customer order fulfillment', referenceCode: 'ORD-1012', userId: 'usr_staff', createdAt: isoDaysAgo(0, 13) },
+        { id: 'mov_26', productId: 'prd_04', changeQty: -6, reason: 'ORDER_OUTBOUND', note: 'Reserved for Cedar Table Bistro (Depleted last units)', referenceCode: 'ORD-1011', userId: 'usr_admin', createdAt: isoDaysAgo(0, 9) },
+        { id: 'mov_25', productId: 'prd_02', changeQty: -1, reason: 'DAMAGED_ADJUSTMENT', note: 'Hairline kiln crack discovered during shelf inspection', referenceCode: 'ADJ-019', userId: 'usr_staff', createdAt: isoDaysAgo(0, 8) },
+        { id: 'mov_24', productId: 'prd_11', changeQty: -2, reason: 'ORDER_OUTBOUND', note: 'Customer order reservation', referenceCode: 'ORD-1010', userId: 'usr_staff', createdAt: isoDaysAgo(1, 15) },
+        { id: 'mov_23', productId: 'prd_10', changeQty: -2, reason: 'ORDER_OUTBOUND', note: 'Customer order reservation', referenceCode: 'ORD-1010', userId: 'usr_staff', createdAt: isoDaysAgo(1, 15) },
+        { id: 'mov_22', productId: 'prd_01', changeQty: -4, reason: 'ORDER_OUTBOUND', note: 'Wholesale boutique order', referenceCode: 'ORD-1009', userId: 'usr_admin', createdAt: isoDaysAgo(1, 10) },
+        { id: 'mov_21', productId: 'prd_14', changeQty: -4, reason: 'ORDER_OUTBOUND', note: 'Wholesale boutique order', referenceCode: 'ORD-1009', userId: 'usr_admin', createdAt: isoDaysAgo(1, 10) },
+        { id: 'mov_20', productId: 'prd_08', changeQty: 25, reason: 'SUPPLIER_RESTOCK', note: 'Fresh roast shipment from Blue Ridge Roasters', referenceCode: 'PO-441', userId: 'usr_staff', createdAt: isoDaysAgo(1, 9) },
+        { id: 'mov_19', productId: 'prd_07', changeQty: -1, reason: 'ORDER_OUTBOUND', note: 'Retail order dispatch', referenceCode: 'ORD-1008', userId: 'usr_staff', createdAt: isoDaysAgo(2, 11) },
+        { id: 'mov_18', productId: 'prd_08', changeQty: -3, reason: 'ORDER_OUTBOUND', note: 'Retail order dispatch', referenceCode: 'ORD-1008', userId: 'usr_staff', createdAt: isoDaysAgo(2, 11) },
+        { id: 'mov_17', productId: 'prd_01', changeQty: 20, reason: 'SUPPLIER_RESTOCK', note: 'Kiln studio restock batch #14', referenceCode: 'PO-438', userId: 'usr_admin', createdAt: isoDaysAgo(2, 9) },
+        { id: 'mov_16', productId: 'prd_15', changeQty: -10, reason: 'ORDER_OUTBOUND', note: 'Studio gift box order', referenceCode: 'ORD-1007', userId: 'usr_staff', createdAt: isoDaysAgo(3, 17) },
+        { id: 'mov_15', productId: 'prd_13', changeQty: -1, reason: 'ORDER_OUTBOUND', note: 'Online storefront order', referenceCode: 'ORD-1006', userId: 'usr_admin', createdAt: isoDaysAgo(3, 14) },
+        { id: 'mov_14', productId: 'prd_09', changeQty: -2, reason: 'ORDER_OUTBOUND', note: 'Online storefront order', referenceCode: 'ORD-1006', userId: 'usr_admin', createdAt: isoDaysAgo(3, 14) },
+        { id: 'mov_13', productId: 'prd_06', changeQty: -2, reason: 'ORDER_OUTBOUND', note: 'Tea house restock order', referenceCode: 'ORD-1005', userId: 'usr_staff', createdAt: isoDaysAgo(4, 12) },
+        { id: 'mov_12', productId: 'prd_05', changeQty: -5, reason: 'ORDER_OUTBOUND', note: 'Tea house restock order', referenceCode: 'ORD-1005', userId: 'usr_staff', createdAt: isoDaysAgo(4, 12) },
+        { id: 'mov_11', productId: 'prd_02', changeQty: 2, reason: 'ORDER_CANCELLED_RESTORE', note: 'Order cancelled by customer prior to shipment', referenceCode: 'ORD-1004', userId: 'usr_staff', createdAt: isoDaysAgo(5, 17) },
+        { id: 'mov_10', productId: 'prd_02', changeQty: -2, reason: 'ORDER_OUTBOUND', note: 'Initial order reservation', referenceCode: 'ORD-1004', userId: 'usr_staff', createdAt: isoDaysAgo(5, 16) },
+        { id: 'mov_09', productId: 'prd_12', changeQty: -4, reason: 'ORDER_OUTBOUND', note: 'Hospitality suite order', referenceCode: 'ORD-1003', userId: 'usr_admin', createdAt: isoDaysAgo(5, 10) },
+        { id: 'mov_08', productId: 'prd_15', changeQty: 30, reason: 'SUPPLIER_RESTOCK', note: 'Poured autumn candle batch', referenceCode: 'PO-432', userId: 'usr_admin', createdAt: isoDaysAgo(5, 8) },
+        { id: 'mov_07', productId: 'prd_05', changeQty: -1, reason: 'ORDER_OUTBOUND', note: 'Retail order', referenceCode: 'ORD-1002', userId: 'usr_staff', createdAt: isoDaysAgo(6, 15) },
+        { id: 'mov_06', productId: 'prd_02', changeQty: -2, reason: 'ORDER_OUTBOUND', note: 'Cafe counter equipment order', referenceCode: 'ORD-1001', userId: 'usr_admin', createdAt: isoDaysAgo(6, 11) },
+        { id: 'mov_05', productId: 'prd_01', changeQty: -4, reason: 'ORDER_OUTBOUND', note: 'Cafe counter equipment order', referenceCode: 'ORD-1001', userId: 'usr_admin', createdAt: isoDaysAgo(6, 11) },
+        { id: 'mov_04', productId: 'prd_13', changeQty: 48, reason: 'INITIAL_STOCK', note: 'Opening catalog inventory sync', referenceCode: 'INIT-01', userId: 'usr_admin', createdAt: isoDaysAgo(7, 9) },
+        { id: 'mov_03', productId: 'prd_12', changeQty: 13, reason: 'INITIAL_STOCK', note: 'Opening catalog inventory sync', referenceCode: 'INIT-01', userId: 'usr_admin', createdAt: isoDaysAgo(7, 9) },
+        { id: 'mov_02', productId: 'prd_05', changeQty: 28, reason: 'INITIAL_STOCK', note: 'Opening catalog inventory sync', referenceCode: 'INIT-01', userId: 'usr_admin', createdAt: isoDaysAgo(7, 9) },
+        { id: 'mov_01', productId: 'prd_01', changeQty: 24, reason: 'INITIAL_STOCK', note: 'Opening catalog inventory sync', referenceCode: 'INIT-01', userId: 'usr_admin', createdAt: isoDaysAgo(7, 9) }
+      ];
+
+      return { users, products, orders, orderItems, stockMovements };
+    }
+
+    function getDB() {
+      const raw = localStorage.getItem(DB_KEY);
+      if (!raw) {
+        const seeded = buildSeedDatabase();
+        saveDB(seeded);
+        return seeded;
+      }
+      try {
+        return JSON.parse(raw);
+      } catch (e) {
+        const seeded = buildSeedDatabase();
+        saveDB(seeded);
+        return seeded;
+      }
+    }
+
+    function saveDB(db) {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+    }
+
+    function resetDemoDatabase(silent = false) {
+      const seeded = buildSeedDatabase();
+      saveDB(seeded);
+      if (currentUser) {
+        currentUser = seeded.users.find(u => u.id === currentUser.id) || seeded.users[0];
+        refreshAllViews();
+      }
+      if (!silent) {
+        showToast('Demo database restored to initial seeded state.', 'success');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. AUTHENTICATION & ROLE-BASED ACCESS CONTROL (RBAC)
+    // -----------------------------------------------------------------------
+    function loginAs(userId) {
+      const db = getDB();
+      const user = db.users.find(u => u.id === userId);
+      if (!user) return;
+      currentUser = user;
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      applyRoleUI();
+      navigateTo('dashboard');
+      showToast(`Signed in as ${user.name} (${user.role})`, 'success');
+    }
+
+    function switchRole(userId) {
+      if (currentUser && currentUser.id === userId) return;
+      const db = getDB();
+      const user = db.users.find(u => u.id === userId);
+      if (!user) return;
+      currentUser = user;
+      applyRoleUI();
+      refreshAllViews();
+      showToast(`Switched workspace role to ${user.name} (${user.role})`, 'info');
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    function isAdmin() {
+      return currentUser && currentUser.role === 'ADMIN';
+    }
+
+    function applyRoleUI() {
+      if (!currentUser) return;
+      document.getElementById('sidebar-user-avatar').textContent = currentUser.avatar;
+      document.getElementById('sidebar-user-name').textContent = currentUser.name;
+      document.getElementById('sidebar-user-role').textContent = isAdmin() ? 'Admin / Owner' : 'Staff / Operator';
+
+      // Top Header Role Switcher Pills
+      const adminPill = document.getElementById('role-pill-admin');
+      const staffPill = document.getElementById('role-pill-staff');
+      if (isAdmin()) {
+        adminPill.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-sage-700 text-white shadow-xs transition-all';
+        staffPill.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+      } else {
+        staffPill.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-white shadow-xs transition-all';
+        adminPill.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+      }
+
+      // Toggle Admin-only buttons & columns
+      const addProdBtn = document.getElementById('btn-add-product');
+      const importCsvBtn = document.getElementById('btn-import-csv');
+      if (addProdBtn) addProdBtn.classList.toggle('hidden', !isAdmin());
+      if (importCsvBtn) importCsvBtn.classList.toggle('hidden', !isAdmin());
+      document.querySelectorAll('.admin-only-col').forEach(el => {
+        el.classList.toggle('hidden', !isAdmin());
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. NAVIGATION & SIDEBAR CONTROLS
+    // -----------------------------------------------------------------------
+    function navigateTo(view) {
+      activeView = view;
+      const titles = {
+        dashboard: 'Executive Dashboard',
+        inventory: 'Product & SKU Catalog',
+        orders: 'Order Log & Fulfillment',
+        movements: 'Immutable Stock Movements',
+        settings: 'Settings & Team Access'
+      };
+      document.getElementById('page-title').textContent = titles[view] || 'StockFlow';
+
+      ['dashboard', 'inventory', 'orders', 'movements', 'settings'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      });
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-nav') === view;
+        btn.className = isCurrent
+          ? 'nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold bg-sage-50 text-sage-800 border border-sage-200/70 transition-all'
+          : 'nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 transition-all';
+      });
+
+      toggleMobileSidebar(false);
+      refreshAllViews();
+    }
+
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('mobile-sidebar-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function toggleSidebarCollapse() {
+      sidebarCollapsed = !sidebarCollapsed;
+      const sidebar = document.getElementById('sidebar');
+      const icon = document.getElementById('collapse-icon');
+      sidebar.classList.toggle('w-64', !sidebarCollapsed);
+      sidebar.classList.toggle('w-20', sidebarCollapsed);
+      document.querySelectorAll('.sidebar-label').forEach(el => {
+        el.classList.toggle('hidden', sidebarCollapsed);
+      });
+      icon.setAttribute('data-lucide', sidebarCollapsed ? 'panel-left-open' : 'panel-left-close');
+      lucide.createIcons();
+    }
+
+    function refreshAllViews() {
+      updateNavBadges();
+      renderDashboard();
+      renderInventory();
+      renderOrders();
+      renderMovements();
+      renderSettings();
+      lucide.createIcons();
+    }
+
+    function updateNavBadges() {
+      const db = getDB();
+      const activeProducts = db.products.filter(p => !p.isArchived);
+      const lowStockCount = activeProducts.filter(p => p.stockQty <= p.reorderLevel).length;
+      const pendingOrdersCount = db.orders.filter(o => o.status === 'PENDING').length;
+
+      const lowBadge = document.getElementById('nav-low-stock-badge');
+      lowBadge.textContent = lowStockCount;
+      lowBadge.classList.toggle('hidden', lowStockCount === 0 || sidebarCollapsed);
+
+      const ordBadge = document.getElementById('nav-pending-orders-badge');
+      ordBadge.textContent = pendingOrdersCount;
+      ordBadge.classList.toggle('hidden', pendingOrdersCount === 0 || sidebarCollapsed);
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. EXECUTIVE DASHBOARD & CHART.JS VISUALIZATION
+    // -----------------------------------------------------------------------
+    function renderDashboard() {
+      const db = getDB();
+      const activeProducts = db.products.filter(p => !p.isArchived);
+
+      const retailValuation = activeProducts.reduce((sum, p) => sum + p.stockQty * p.sellingPrice, 0);
+      const costValuation = activeProducts.reduce((sum, p) => sum + p.stockQty * p.unitCost, 0);
+      const lowStockItems = activeProducts.filter(p => p.stockQty <= p.reorderLevel);
+
+      const validOrders = db.orders.filter(o => o.status !== 'CANCELLED');
+      const totalRevenue = validOrders.reduce((sum, o) => sum + o.totalAmount, 0);
+
+      // Compute Gross Margin on valid orders
+      let totalCOGS = 0;
+      let totalUnitsDispatched = 0;
+      validOrders.forEach(ord => {
+        const items = db.orderItems.filter(oi => oi.orderId === ord.id);
+        items.forEach(item => {
+          const prod = db.products.find(p => p.id === item.productId);
+          totalUnitsDispatched += item.quantity;
+          if (prod) totalCOGS += item.quantity * prod.unitCost;
+        });
+      });
+      const grossMarginPct = totalRevenue > 0 ? (((totalRevenue - totalCOGS) / totalRevenue) * 100).toFixed(1) : '0.0';
+
+      // Render 4 KPI Cards (RBAC aware)
+      const kpiContainer = document.getElementById('dashboard-kpis');
+      kpiContainer.innerHTML = `
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">Inventory Retail Value</span>
+            <div class="w-8 h-8 rounded-xl bg-sage-50 text-sage-700 flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></div>
+          </div>
+          <div class="font-display text-2xl font-extrabold text-slate-900 mt-2 tabular-nums">${formatMoney(retailValuation)}</div>
+          <div class="text-xs text-slate-500 mt-1 tabular-nums">${isAdmin() ? `Cost Basis: ${formatMoney(costValuation)}` : `${activeProducts.reduce((s, p) => s + p.stockQty, 0)} total units on hand`}</div>
+        </div>
+
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">Orders This Month</span>
+            <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center"><i data-lucide="shopping-bag" class="w-4 h-4"></i></div>
+          </div>
+          <div class="font-display text-2xl font-extrabold text-slate-900 mt-2 tabular-nums">${validOrders.length}</div>
+          <div class="text-xs text-emerald-700 font-medium mt-1 tabular-nums">${formatMoney(totalRevenue)} active order volume</div>
+        </div>
+
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">Low-Stock Alerts</span>
+            <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center"><i data-lucide="alert-triangle" class="w-4 h-4"></i></div>
+          </div>
+          <div class="font-display text-2xl font-extrabold text-slate-900 mt-2 tabular-nums">${lowStockItems.length}</div>
+          <div class="text-xs text-amber-800 font-medium mt-1">${lowStockItems.filter(p => p.stockQty === 0).length} completely out of stock</div>
+        </div>
+
+        ${isAdmin() ? `
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">Est. Gross Margin</span>
+            <div class="w-8 h-8 rounded-xl bg-sage-50 text-sage-700 flex items-center justify-center"><i data-lucide="trending-up" class="w-4 h-4"></i></div>
+          </div>
+          <div class="font-display text-2xl font-extrabold text-sage-800 mt-2 tabular-nums">${grossMarginPct}%</div>
+          <div class="text-xs text-slate-500 mt-1 tabular-nums">${formatMoney(totalRevenue - totalCOGS)} gross profit</div>
+        </div>
+        ` : `
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">Units Dispatched</span>
+            <div class="w-8 h-8 rounded-xl bg-sage-50 text-sage-700 flex items-center justify-center"><i data-lucide="truck" class="w-4 h-4"></i></div>
+          </div>
+          <div class="font-display text-2xl font-extrabold text-slate-900 mt-2 tabular-nums">${totalUnitsDispatched}</div>
+          <div class="text-xs text-slate-500 mt-1">Across fulfilled &amp; pending orders</div>
+        </div>
+        `}
+      `;
+
+      // Render Low-Stock Action Widget
+      document.getElementById('dashboard-low-count').textContent = lowStockItems.length;
+      const lowListEl = document.getElementById('dashboard-low-stock-list');
+      if (lowStockItems.length === 0) {
+        lowListEl.innerHTML = `
+          <div class="text-center py-8 text-xs text-slate-500">
+            <div class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-2"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>
+            All catalog SKUs are comfortably above reorder levels.
+          </div>
+        `;
+      } else {
+        lowListEl.innerHTML = lowStockItems
+          .sort((a, b) => a.stockQty - b.stockQty)
+          .map(p => {
+            const pct = Math.min(100, Math.round((p.stockQty / Math.max(1, p.reorderLevel)) * 100));
+            const isOut = p.stockQty === 0;
+            return `
+              <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white transition-colors">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(p.name)}</div>
+                    <div class="text-[11px] text-slate-500 tabular-nums mt-0.5">${p.sku} · <span class="${isOut ? 'text-rose-700 font-bold' : 'text-amber-800 font-semibold'}">${p.stockQty} left</span> (Min ${p.reorderLevel})</div>
+                  </div>
+                  <button onclick="openRestockDrawer('${p.id}')" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-sage-700 hover:bg-sage-800 text-white transition-colors">
+                    Quick Restock
+                  </button>
+                </div>
+                <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-2.5">
+                  <div class="h-full ${isOut ? 'bg-rose-500' : 'bg-amber-500'} rounded-full" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+      }
+
+      // Render Recent Activity Feed (latest 6)
+      const recentMovements = [...db.stockMovements]
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+        .slice(0, 6);
+
+      const recentEl = document.getElementById('dashboard-recent-movements');
+      recentEl.innerHTML = recentMovements.map(m => {
+        const prod = db.products.find(p => p.id === m.productId);
+        const usr = db.users.find(u => u.id === m.userId);
+        const isPos = m.changeQty > 0;
+        return `
+          <div class="py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-12 text-center py-1 rounded-lg text-xs font-bold tabular-nums shrink-0 ${isPos ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                ${isPos ? '+' + m.changeQty : m.changeQty}
+              </span>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-slate-900 truncate">${prod ? escapeHtml(prod.name) : 'Unknown SKU'} <span class="text-slate-400 font-normal">(${prod ? prod.sku : ''})</span></div>
+                <div class="text-[11px] text-slate-500 truncate">${formatReasonLabel(m.reason)} · ${escapeHtml(m.note || m.referenceCode || '')}</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[11px] font-medium text-slate-700">${usr ? usr.name : 'System'}</div>
+              <div class="text-[11px] text-slate-400 tabular-nums">${formatRelativeTime(m.createdAt)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderRevenueChart(db);
+    }
+
+    function renderRevenueChart(db) {
+      const ctx = document.getElementById('revenueChart');
+      if (!ctx) return;
+
+      const labels = [];
+      const revenueData = [];
+      const countData = [];
+      const now = new Date();
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const dateKey = d.toISOString().slice(0, 10);
+        labels.push(d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+
+        const dayOrders = db.orders.filter(o => o.status !== 'CANCELLED' && o.createdAt.slice(0, 10) === dateKey);
+        revenueData.push(dayOrders.reduce((s, o) => s + o.totalAmount, 0));
+        countData.push(dayOrders.length);
+      }
+
+      if (revenueChartInstance) {
+        revenueChartInstance.destroy();
+      }
+
+      revenueChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Revenue ($)',
+              data: revenueData,
+              backgroundColor: 'rgba(15, 118, 110, 0.85)',
+              hoverBackgroundColor: '#115E59',
+              borderRadius: 8,
+              barPercentage: 0.55,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Orders',
+              data: countData,
+              type: 'line',
+              borderColor: '#F59E0B',
+              backgroundColor: '#F59E0B',
+              borderWidth: 2.5,
+              pointRadius: 4,
+              tension: 0.35,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0F172A',
+              padding: 10,
+              cornerRadius: 10,
+              callbacks: {
+                label: (context) => context.dataset.label === 'Revenue ($)'
+                  ? ` Revenue: $${context.parsed.y.toFixed(2)}`
+                  : ` Orders: ${context.parsed.y}`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#64748B' } },
+            y: {
+              beginAtZero: true,
+              grid: { color: '#F1F5F9' },
+              ticks: { font: { size: 11 }, color: '#64748B', callback: (v) => '$' + v }
+            },
+            y1: {
+              beginAtZero: true,
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              ticks: { stepSize: 1, font: { size: 11 }, color: '#D97706' }
+            }
+          }
+        }
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. PRODUCT & SKU CATALOG (INVENTORY) + CSV IMPORT/EXPORT
+    // -----------------------------------------------------------------------
+    function getFilteredProducts() {
+      const db = getDB();
+      const query = (document.getElementById('inv-search')?.value || '').trim().toLowerCase();
+      const lowOnly = document.getElementById('inv-low-only')?.checked || false;
+
+      return db.products.filter(p => {
+        if (p.isArchived) return false;
+        if (selectedCategory !== 'All' && p.category !== selectedCategory) return false;
+        if (lowOnly && p.stockQty > p.reorderLevel) return false;
+        if (query && !p.name.toLowerCase().includes(query) && !p.sku.toLowerCase().includes(query)) return false;
+        return true;
+      });
+    }
+
+    function renderInventory() {
+      const categories = ['All', 'Ceramics & Home', 'Organic Pantry', 'Textiles & Living', 'Stationery & Goods'];
+      const pillsEl = document.getElementById('inv-category-pills');
+      pillsEl.innerHTML = categories.map(cat => {
+        const active = selectedCategory === cat;
+        return `
+          <button onclick="selectCategory('${cat}')" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+            active
+              ? 'bg-sage-700 text-white shadow-xs'
+              : 'bg-slate-100 text-slate-600 hover:bg-sage-50 hover:text-sage-800'
+          }">${cat}</button>
+        `;
+      }).join('');
+
+      const items = getFilteredProducts();
+      const tbody = document.getElementById('inventory-table-body');
+
+      if (items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-sm text-slate-500">No products match your active filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = items.map(p => {
+        let statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">In Stock</span>`;
+        if (p.stockQty === 0) {
+          statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">Out of Stock</span>`;
+        } else if (p.stockQty <= p.reorderLevel) {
+          statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900">Low Stock</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-sage-50/30 transition-colors">
+            <td class="py-3.5 px-4">
+              <div class="font-semibold text-slate-900">${escapeHtml(p.name)}</div>
+              <div class="text-xs text-slate-400 font-mono tabular-nums">${escapeHtml(p.sku)}</div>
+            </td>
+            <td class="py-3.5 px-4 text-xs text-slate-600">${escapeHtml(p.category)}</td>
+            <td class="py-3.5 px-4 text-right tabular-nums text-slate-600 ${isAdmin() ? '' : 'hidden'}">${formatMoney(p.unitCost)}</td>
+            <td class="py-3.5 px-4 text-right font-semibold tabular-nums text-slate-900">${formatMoney(p.sellingPrice)}</td>
+            <td class="py-3.5 px-4 text-right tabular-nums">
+              <span class="font-bold ${p.stockQty <= p.reorderLevel ? 'text-amber-800' : 'text-slate-900'}">${p.stockQty}</span>
+              <span class="text-xs text-slate-400"> / min ${p.reorderLevel}</span>
+            </td>
+            <td class="py-3.5 px-4">${statusBadge}</td>
+            <td class="py-3.5 px-4 text-right">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                <button onclick="openRestockDrawer('${p.id}')" title="Restock or adjust quantity" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sage-50 hover:bg-sage-100 text-sage-800 border border-sage-200/70 transition-colors">
+                  Adjust
+                </button>
+                ${isAdmin() ? `
+                  <button onclick="openProductDrawer('${p.id}')" title="Edit SKU" class="p-1.5 rounded-lg text-slate-500 hover:text-sage-800 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+                  <button onclick="archiveProduct('${p.id}')" title="Archive SKU" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-700 hover:bg-rose-50 transition-colors">
+                    <i data-lucide="archive" class="w-4 h-4"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderInventory();
+    }
+
+    function openProductDrawer(productId = null) {
+      if (!isAdmin()) {
+        showToast('Only Admin / Owner accounts can add or edit catalog SKUs.', 'error');
+        return;
+      }
+      const form = document.getElementById('product-form');
+      form.reset();
+      document.getElementById('prod-edit-id').value = productId || '';
+
+      if (productId) {
+        const db = getDB();
+        const prod = db.products.find(p => p.id === productId);
+        if (!prod) return;
+        document.getElementById('product-drawer-title').textContent = `Edit Product (${prod.sku})`;
+        document.getElementById('prod-sku').value = prod.sku;
+        document.getElementById('prod-category').value = prod.category;
+        document.getElementById('prod-name').value = prod.name;
+        document.getElementById('prod-cost').value = prod.unitCost;
+        document.getElementById('prod-price').value = prod.sellingPrice;
+        document.getElementById('prod-reorder').value = prod.reorderLevel;
+        document.getElementById('prod-stock').value = prod.stockQty;
+        document.getElementById('prod-initial-stock-wrap').classList.add('hidden');
+      } else {
+        document.getElementById('product-drawer-title').textContent = 'Add New Product';
+        document.getElementById('prod-initial-stock-wrap').classList.remove('hidden');
+      }
+      openDrawer('drawer-product');
+    }
+
+    function submitProductForm(e) {
+      e.preventDefault();
+      if (!isAdmin()) return;
+
+      const db = getDB();
+      const editId = document.getElementById('prod-edit-id').value;
+      const sku = document.getElementById('prod-sku').value.trim().toUpperCase();
+      const category = document.getElementById('prod-category').value;
+      const name = document.getElementById('prod-name').value.trim();
+      const unitCost = parseFloat(document.getElementById('prod-cost').value);
+      const sellingPrice = parseFloat(document.getElementById('prod-price').value);
+      const reorderLevel = parseInt(document.getElementById('prod-reorder').value, 10);
+      const initialStock = parseInt(document.getElementById('prod-stock').value || '0', 10);
+
+      // Unique SKU check
+      const duplicate = db.products.find(p => !p.isArchived && p.sku === sku && p.id !== editId);
+      if (duplicate) {
+        showToast(`SKU "${sku}" already exists in your catalog.`, 'error');
+        return;
+      }
+
+      if (editId) {
+        const idx = db.products.findIndex(p => p.id === editId);
+        if (idx !== -1) {
+          db.products[idx] = {
+            ...db.products[idx],
+            sku, category, name, unitCost, sellingPrice, reorderLevel,
+            updatedAt: new Date().toISOString()
+          };
+          saveDB(db);
+          closeAllDrawers();
+          refreshAllViews();
+          showToast(`Updated product ${sku} — ${name}`, 'success');
+        }
+      } else {
+        const newProdId = 'prd_' + Date.now();
+        db.products.unshift({
+          id: newProdId,
+          sku,
+          name,
+          category,
+          unitCost,
+          sellingPrice,
+          stockQty: initialStock,
+          reorderLevel,
+          isArchived: false,
+          updatedAt: new Date().toISOString()
+        });
+
+        if (initialStock > 0) {
+          db.stockMovements.unshift({
+            id: 'mov_' + Date.now(),
+            productId: newProdId,
+            changeQty: initialStock,
+            reason: 'INITIAL_STOCK',
+            note: 'Opening stock upon catalog creation',
+            referenceCode: sku,
+            userId: currentUser.id,
+            createdAt: new Date().toISOString()
+          });
+        }
+
+        saveDB(db);
+        closeAllDrawers();
+        refreshAllViews();
+        showToast(`Added ${sku} (${name}) with ${initialStock} units`, 'success');
+      }
+    }
+
+    function archiveProduct(productId) {
+      if (!isAdmin()) return;
+      const db = getDB();
+      const prod = db.products.find(p => p.id === productId);
+      if (!prod) return;
+      prod.isArchived = true;
+      saveDB(db);
+      refreshAllViews();
+      showToast(`Archived ${prod.sku} — ${prod.name}`, 'info');
+    }
+
+    function exportInventoryCSV() {
+      const items = getFilteredProducts();
+      const headers = isAdmin()
+        ? ['SKU', 'Name', 'Category', 'UnitCost', 'SellingPrice', 'StockQty', 'ReorderLevel']
+        : ['SKU', 'Name', 'Category', 'SellingPrice', 'StockQty', 'ReorderLevel'];
+
+      const rows = items.map(p => isAdmin()
+        ? [p.sku, `"${p.name.replace(/"/g, '""')}"`, `"${p.category}"`, p.unitCost.toFixed(2), p.sellingPrice.toFixed(2), p.stockQty, p.reorderLevel]
+        : [p.sku, `"${p.name.replace(/"/g, '""')}"`, `"${p.category}"`, p.sellingPrice.toFixed(2), p.stockQty, p.reorderLevel]
+      );
+
+      const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `stockflow-inventory-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${items.length} products to CSV`, 'success');
+    }
+
+    function handleCSVUpload(event) {
+      if (!isAdmin()) return;
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) {
+          showToast('CSV file must include a header row and at least one product row.', 'error');
+          return;
+        }
+        const db = getDB();
+        let added = 0;
+
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+          if (cols.length < 6) continue;
+          const [sku, name, category, unitCostStr, priceStr, stockStr, reorderStr] = cols;
+          if (!sku || !name || db.products.some(p => !p.isArchived && p.sku === sku.toUpperCase())) continue;
+
+          const newId = 'prd_csv_' + Date.now() + '_' + i;
+          const stockQty = Math.max(0, parseInt(stockStr, 10) || 0);
+          db.products.unshift({
+            id: newId,
+            sku: sku.toUpperCase(),
+            name,
+            category: category || 'Stationery & Goods',
+            unitCost: Math.max(0.01, parseFloat(unitCostStr) || 5.0),
+            sellingPrice: Math.max(0.01, parseFloat(priceStr) || 15.0),
+            stockQty,
+            reorderLevel: Math.max(0, parseInt(reorderStr, 10) || 5),
+            isArchived: false,
+            updatedAt: new Date().toISOString()
+          });
+
+          if (stockQty > 0) {
+            db.stockMovements.unshift({
+              id: 'mov_csv_' + Date.now() + '_' + i,
+              productId: newId,
+              changeQty: stockQty,
+              reason: 'INITIAL_STOCK',
+              note: 'Bulk CSV catalog import',
+              referenceCode: sku.toUpperCase(),
+              userId: currentUser.id,
+              createdAt: new Date().toISOString()
+            });
+          }
+          added++;
+        }
+
+        saveDB(db);
+        refreshAllViews();
+        event.target.value = '';
+        showToast(added > 0 ? `Imported ${added} new SKUs from CSV.` : 'No valid new SKUs found in CSV.', added > 0 ? 'success' : 'error');
+      };
+      reader.readAsText(file);
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. RESTOCK & DAMAGED WRITE-OFF DRAWER
+    // -----------------------------------------------------------------------
+    function openRestockDrawer(preselectProductId = null) {
+      const db = getDB();
+      const activeProducts = db.products.filter(p => !p.isArchived);
+      const select = document.getElementById('adj-product-id');
+      select.innerHTML = activeProducts.map(p =>
+        `<option value="${p.id}">${p.sku} — ${escapeHtml(p.name)} (${p.stockQty} in stock)</option>`
+      ).join('');
+
+      if (preselectProductId) {
+        select.value = preselectProductId;
+      }
+
+      document.getElementById('adj-qty').value = 10;
+      document.getElementById('adj-ref').value = '';
+      document.getElementById('adj-note').value = '';
+      setAdjustmentType('SUPPLIER_RESTOCK');
+      openDrawer('drawer-restock');
+    }
+
+    function setAdjustmentType(type) {
+      document.getElementById('adj-reason').value = type;
+      const restockBtn = document.getElementById('adj-type-restock');
+      const damageBtn = document.getElementById('adj-type-damage');
+      const noteReq = document.getElementById('adj-note-req');
+      const noteInput = document.getElementById('adj-note');
+
+      if (type === 'SUPPLIER_RESTOCK') {
+        restockBtn.className = 'py-2.5 px-3 rounded-xl border-2 border-sage-700 bg-sage-50 text-sage-800 text-xs font-bold flex items-center justify-center gap-1.5 transition-all';
+        damageBtn.className = 'py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-bold flex items-center justify-center gap-1.5 transition-all';
+        noteReq.classList.add('hidden');
+        noteInput.required = false;
+      } else {
+        damageBtn.className = 'py-2.5 px-3 rounded-xl border-2 border-rose-600 bg-rose-50 text-rose-800 text-xs font-bold flex items-center justify-center gap-1.5 transition-all';
+        restockBtn.className = 'py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-bold flex items-center justify-center gap-1.5 transition-all';
+        noteReq.classList.remove('hidden');
+        noteInput.required = true;
+      }
+      updateAdjustmentPreview();
+    }
+
+    function updateAdjustmentPreview() {
+      const db = getDB();
+      const prodId = document.getElementById('adj-product-id').value;
+      const qty = parseInt(document.getElementById('adj-qty').value || '0', 10);
+      const reason = document.getElementById('adj-reason').value;
+      const prod = db.products.find(p => p.id === prodId);
+      const previewEl = document.getElementById('adj-stock-preview');
+
+      if (!prod) return;
+      const delta = reason === 'SUPPLIER_RESTOCK' ? qty : -qty;
+      const resulting = prod.stockQty + delta;
+
+      previewEl.innerHTML = `
+        <div>
+          <span class="text-slate-500">Current Stock:</span>
+          <strong class="text-slate-900 tabular-nums ml-1">${prod.stockQty} units</strong>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-500">New Balance:</span>
+          <strong class="tabular-nums px-2 py-0.5 rounded-md ${resulting < 0 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">
+            ${resulting} units
+          </strong>
+        </div>
+      `;
+    }
+
+    function submitRestockForm(e) {
+      e.preventDefault();
+      const db = getDB();
+      const prodId = document.getElementById('adj-product-id').value;
+      const reason = document.getElementById('adj-reason').value;
+      const qty = parseInt(document.getElementById('adj-qty').value, 10);
+      const ref = document.getElementById('adj-ref').value.trim();
+      const note = document.getElementById('adj-note').value.trim();
+
+      const prod = db.products.find(p => p.id === prodId);
+      if (!prod || qty <= 0) return;
+
+      const changeQty = reason === 'SUPPLIER_RESTOCK' ? qty : -qty;
+      if (prod.stockQty + changeQty < 0) {
+        showToast(`Cannot deduct ${qty} units — only ${prod.stockQty} currently in stock.`, 'error');
+        return;
+      }
+
+      if (reason === 'DAMAGED_ADJUSTMENT' && !note) {
+        showToast('A reason note is mandatory for damaged/expired write-offs.', 'error');
+        return;
+      }
+
+      // Atomic stock update + immutable ledger write
+      prod.stockQty += changeQty;
+      prod.updatedAt = new Date().toISOString();
+
+      db.stockMovements.unshift({
+        id: 'mov_' + Date.now(),
+        productId: prod.id,
+        changeQty,
+        reason,
+        note: note || (reason === 'SUPPLIER_RESTOCK' ? 'Supplier inventory replenishment' : 'Manual adjustment'),
+        referenceCode: ref || (reason === 'SUPPLIER_RESTOCK' ? 'RESTOCK' : 'ADJ'),
+        userId: currentUser.id,
+        createdAt: new Date().toISOString()
+      });
+
+      saveDB(db);
+      closeAllDrawers();
+      refreshAllViews();
+      showToast(`${changeQty > 0 ? '+' + changeQty : changeQty} units logged for ${prod.sku}`, 'success');
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. ORDER LOG & ATOMIC TRANSACTION / ROLLBACK ENGINE
+    // -----------------------------------------------------------------------
+    function renderOrders() {
+      const db = getDB();
+      const tabs = [
+        { key: 'ALL', label: 'All Orders' },
+        { key: 'PENDING', label: 'Pending' },
+        { key: 'FULFILLED', label: 'Fulfilled' },
+        { key: 'CANCELLED', label: 'Cancelled' }
+      ];
+
+      document.getElementById('order-status-tabs').innerHTML = tabs.map(t => {
+        const active = selectedOrderStatus === t.key;
+        return `
+          <button onclick="selectOrderTab('${t.key}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+          }">${t.label}</button>
+        `;
+      }).join('');
+
+      const query = (document.getElementById('order-search')?.value || '').trim().toLowerCase();
+      const filteredOrders = [...db.orders]
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+        .filter(o => {
+          if (selectedOrderStatus !== 'ALL' && o.status !== selectedOrderStatus) return false;
+          if (query && !o.orderNumber.toLowerCase().includes(query) && !o.customerName.toLowerCase().includes(query)) return false;
+          return true;
+        });
+
+      const tbody = document.getElementById('orders-table-body');
+      if (filteredOrders.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-sm text-slate-500">No orders match your filter criteria.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filteredOrders.map(ord => {
+        const items = db.orderItems.filter(oi => oi.orderId === ord.id);
+        const totalUnits = items.reduce((s, i) => s + i.quantity, 0);
+        const creator = db.users.find(u => u.id === ord.createdById);
+
+        let badge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Fulfilled</span>`;
+        if (ord.status === 'PENDING') {
+          badge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900">Pending</span>`;
+        } else if (ord.status === 'CANCELLED') {
+          badge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">Cancelled</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-sage-50/30 transition-colors">
+            <td class="py-3.5 px-4 font-mono font-bold text-xs text-sage-800 tabular-nums">
+              <button onclick="openOrderDetailModal('${ord.id}')" class="hover:underline">${ord.orderNumber}</button>
+            </td>
+            <td class="py-3.5 px-4 font-semibold text-slate-900">${escapeHtml(ord.customerName)}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-600 tabular-nums">${items.length} SKU${items.length === 1 ? '' : 's'} (${totalUnits} units)</td>
+            <td class="py-3.5 px-4 text-right font-bold tabular-nums text-slate-900">${formatMoney(ord.totalAmount)}</td>
+            <td class="py-3.5 px-4">${badge}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-500">
+              <div>${formatDateShort(ord.createdAt)}</div>
+              <div class="text-[11px] text-slate-400">by ${creator ? creator.name : 'Staff'}</div>
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                <button onclick="openOrderDetailModal('${ord.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 border border-slate-200/80">
+                  Details
+                </button>
+                ${ord.status === 'PENDING' ? `
+                  <button onclick="fulfillOrder('${ord.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">
+                    Fulfill
+                  </button>
+                  <button onclick="cancelOrderAtomic('${ord.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200">
+                    Cancel
+                  </button>
+                ` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function selectOrderTab(status) {
+      selectedOrderStatus = status;
+      renderOrders();
+    }
+
+    function openOrderDetailModal(orderId) {
+      const db = getDB();
+      const ord = db.orders.find(o => o.id === orderId);
+      if (!ord) return;
+      const items = db.orderItems.filter(oi => oi.orderId === ord.id);
+      const creator = db.users.find(u => u.id === ord.createdById);
+
+      document.getElementById('modal-order-number').textContent = `${ord.orderNumber} — ${ord.customerName}`;
+      document.getElementById('modal-order-meta').textContent = `Created ${new Date(ord.createdAt).toLocaleString()} by ${creator ? creator.name : 'Staff'} · Status: ${ord.status}`;
+
+      const rowsHtml = items.map(item => {
+        const prod = db.products.find(p => p.id === item.productId);
+        return `
+          <div class="py-2.5 flex items-center justify-between text-xs border-b border-slate-100 last:border-0">
+            <div>
+              <div class="font-semibold text-slate-900">${prod ? escapeHtml(prod.name) : 'Product'}</div>
+              <div class="text-slate-400 font-mono">${prod ? prod.sku : ''} · ${formatMoney(item.unitPrice)} each</div>
+            </div>
+            <div class="text-right tabular-nums">
+              <div class="font-bold text-slate-900">${formatMoney(item.quantity * item.unitPrice)}</div>
+              <div class="text-slate-500">Qty: ${item.quantity}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('modal-order-body').innerHTML = `
+        <div class="rounded-xl border border-slate-200/80 px-4 py-1 bg-slate-50/50">${rowsHtml}</div>
+        <div class="flex items-center justify-between pt-2 font-display font-bold text-base text-slate-900">
+          <span>Order Total</span>
+          <span class="text-sage-800 tabular-nums">${formatMoney(ord.totalAmount)}</span>
+        </div>
+        ${ord.status === 'PENDING' ? `
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+            <button onclick="cancelOrderAtomic('${ord.id}'); closeOrderModal();" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200">
+              Cancel &amp; Restore Stock
+            </button>
+            <button onclick="fulfillOrder('${ord.id}'); closeOrderModal();" class="px-4 py-2 rounded-xl text-xs font-bold bg-sage-700 hover:bg-sage-800 text-white">
+              Mark as Fulfilled
+            </button>
+          </div>
+        ` : ''}
+      `;
+
+      const modal = document.getElementById('order-detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeOrderModal() {
+      const modal = document.getElementById('order-detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Slide-over Order Builder
+    function openOrderDrawer() {
+      const db = getDB();
+      const inStockProducts = db.products.filter(p => !p.isArchived && p.stockQty > 0);
+      if (inStockProducts.length === 0) {
+        showToast('No products currently have available stock to order.', 'error');
+        return;
+      }
+      document.getElementById('order-customer-name').value = '';
+      document.getElementById('order-initial-status').value = 'PENDING';
+      document.getElementById('order-line-items').innerHTML = '';
+      addOrderLineItem();
+      openDrawer('drawer-order');
+    }
+
+    function addOrderLineItem() {
+      const db = getDB();
+      const availableProducts = db.products.filter(p => !p.isArchived && p.stockQty > 0);
+      const container = document.getElementById('order-line-items');
+      const rowId = 'line_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+
+      const optionsHtml = availableProducts.map(p =>
+        `<option value="${p.id}" data-price="${p.sellingPrice}" data-stock="${p.stockQty}">${p.sku} — ${escapeHtml(p.name)} ($${p.sellingPrice.toFixed(2)} · ${p.stockQty} avail)</option>`
+      ).join('');
+
+      const row = document.createElement('div');
+      row.id = rowId;
+      row.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-2';
+      row.innerHTML = `
+        <select onchange="recalculateOrderBuilder()" class="order-item-select flex-1 min-w-0 px-2.5 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-sage-600">
+          ${optionsHtml}
+        </select>
+        <input type="number" oninput="recalculateOrderBuilder()" min="1" value="1" class="order-item-qty w-20 px-2.5 py-2 text-xs font-bold text-center bg-white border border-slate-200 rounded-lg tabular-nums focus:outline-none focus:border-sage-600" />
+        <button type="button" onclick="removeOrderLineItem('${rowId}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-700 hover:bg-rose-50">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+      `;
+      container.appendChild(row);
+      lucide.createIcons();
+      recalculateOrderBuilder();
+    }
+
+    function removeOrderLineItem(rowId) {
+      const container = document.getElementById('order-line-items');
+      if (container.children.length <= 1) {
+        showToast('An order must contain at least one line item.', 'error');
+        return;
+      }
+      document.getElementById(rowId)?.remove();
+      recalculateOrderBuilder();
+    }
+
+    function recalculateOrderBuilder() {
+      const rows = document.querySelectorAll('#order-line-items > div');
+      let totalUnits = 0;
+      let totalAmount = 0;
+
+      rows.forEach(row => {
+        const select = row.querySelector('.order-item-select');
+        const qtyInput = row.querySelector('.order-item-qty');
+        const opt = select.options[select.selectedIndex];
+        const price = parseFloat(opt.getAttribute('data-price') || '0');
+        const maxStock = parseInt(opt.getAttribute('data-stock') || '1', 10);
+
+        qtyInput.max = maxStock;
+        let qty = parseInt(qtyInput.value || '1', 10);
+        if (qty < 1) qty = 1;
+        totalUnits += qty;
+        totalAmount += qty * price;
+      });
+
+      document.getElementById('order-summary-units').textContent = `${totalUnits} unit${totalUnits === 1 ? '' : 's'}`;
+      document.getElementById('order-summary-total').textContent = formatMoney(totalAmount);
+    }
+
+    // Atomic Order Creation Transaction
+    function submitNewOrder(e) {
+      e.preventDefault();
+      const db = getDB();
+      const customerName = document.getElementById('order-customer-name').value.trim();
+      const status = document.getElementById('order-initial-status').value;
+      const rows = document.querySelectorAll('#order-line-items > div');
+
+      if (!customerName || rows.length === 0) return;
+
+      // Aggregate requested quantities per productId to block overselling across duplicate rows
+      const aggregated = {};
+      for (const row of rows) {
+        const productId = row.querySelector('.order-item-select').value;
+        const qty = parseInt(row.querySelector('.order-item-qty').value || '0', 10);
+        if (qty <= 0) {
+          showToast('All line item quantities must be at least 1.', 'error');
+          return;
+        }
+        aggregated[productId] = (aggregated[productId] || 0) + qty;
+      }
+
+      // Phase 1 Validation (All-or-nothing atomic check)
+      for (const [productId, requestedQty] of Object.entries(aggregated)) {
+        const prod = db.products.find(p => p.id === productId);
+        if (!prod || prod.stockQty < requestedQty) {
+          showToast(`Insufficient stock for ${prod ? prod.sku : 'item'}: requested ${requestedQty}, available ${prod ? prod.stockQty : 0}.`, 'error');
+          return;
+        }
+      }
+
+      // Phase 2 Commit: Generate next Order Number, deduct stock, insert order_items & stock_movements
+      const nextNum = 1001 + db.orders.length;
+      const orderNumber = `ORD-${nextNum}`;
+      const orderId = 'ord_' + Date.now();
+      const timestamp = new Date().toISOString();
+      let totalAmount = 0;
+
+      Object.entries(aggregated).forEach(([productId, qty], index) => {
+        const prod = db.products.find(p => p.id === productId);
+        prod.stockQty -= qty;
+        prod.updatedAt = timestamp;
+        totalAmount += qty * prod.sellingPrice;
+
+        db.orderItems.push({
+          id: `oi_${Date.now()}_${index}`,
+          orderId,
+          productId,
+          quantity: qty,
+          unitPrice: prod.sellingPrice
+        });
+
+        db.stockMovements.unshift({
+          id: `mov_${Date.now()}_${index}`,
+          productId,
+          changeQty: -qty,
+          reason: 'ORDER_OUTBOUND',
+          note: `Order ${status === 'FULFILLED' ? 'fulfilled' : 'reserved'} for ${customerName}`,
+          referenceCode: orderNumber,
+          userId: currentUser.id,
+          createdAt: timestamp
+        });
+      });
+
+      db.orders.unshift({
+        id: orderId,
+        orderNumber,
+        customerName,
+        status,
+        totalAmount,
+        createdById: currentUser.id,
+        createdAt: timestamp
+      });
+
+      saveDB(db);
+      closeAllDrawers();
+      refreshAllViews();
+      showToast(`Created ${orderNumber} (${formatMoney(totalAmount)}) & deducted stock.`, 'success');
+    }
+
+    function fulfillOrder(orderId) {
+      const db = getDB();
+      const ord = db.orders.find(o => o.id === orderId);
+      if (!ord || ord.status !== 'PENDING') return;
+      ord.status = 'FULFILLED';
+      saveDB(db);
+      refreshAllViews();
+      showToast(`${ord.orderNumber} marked as Fulfilled.`, 'success');
+    }
+
+    // Atomic Cancellation Rollback: Restores all line item quantities & logs ORDER_CANCELLED_RESTORE
+    function cancelOrderAtomic(orderId) {
+      const db = getDB();
+      const ord = db.orders.find(o => o.id === orderId);
+      if (!ord || ord.status !== 'PENDING') return;
+
+      const items = db.orderItems.filter(oi => oi.orderId === ord.id);
+      const timestamp = new Date().toISOString();
+
+      items.forEach((item, index) => {
+        const prod = db.products.find(p => p.id === item.productId);
+        if (prod) {
+          prod.stockQty += item.quantity;
+          prod.updatedAt = timestamp;
+        }
+        db.stockMovements.unshift({
+          id: `mov_cancel_${Date.now()}_${index}`,
+          productId: item.productId,
+          changeQty: item.quantity,
+          reason: 'ORDER_CANCELLED_RESTORE',
+          note: `Stock restored upon cancellation of ${ord.orderNumber}`,
+          referenceCode: ord.orderNumber,
+          userId: currentUser.id,
+          createdAt: timestamp
+        });
+      });
+
+      ord.status = 'CANCELLED';
+      saveDB(db);
+      refreshAllViews();
+      showToast(`${ord.orderNumber} cancelled — ${items.reduce((s, i) => s + i.quantity, 0)} units restored to stock.`, 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. IMMUTABLE STOCK MOVEMENTS AUDIT LEDGER
+    // -----------------------------------------------------------------------
+    function renderMovements() {
+      const db = getDB();
+      const query = (document.getElementById('mov-search')?.value || '').trim().toLowerCase();
+      const reasonFilter = document.getElementById('mov-reason-filter')?.value || 'ALL';
+
+      const movements = [...db.stockMovements]
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+        .filter(m => {
+          if (reasonFilter !== 'ALL' && m.reason !== reasonFilter) return false;
+          if (!query) return true;
+          const prod = db.products.find(p => p.id === m.productId);
+          const usr = db.users.find(u => u.id === m.userId);
+          const hay = `${prod?.name || ''} ${prod?.sku || ''} ${m.referenceCode || ''} ${m.note || ''} ${usr?.name || ''}`.toLowerCase();
+          return hay.includes(query);
+        });
+
+      const tbody = document.getElementById('movements-table-body');
+      if (movements.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-sm text-slate-500">No audit ledger entries match your search.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = movements.map(m => {
+        const prod = db.products.find(p => p.id === m.productId);
+        const usr = db.users.find(u => u.id === m.userId);
+        const isPos = m.changeQty > 0;
+
+        return `
+          <tr class="hover:bg-sage-50/30 transition-colors">
+            <td class="py-3.5 px-4 text-xs text-slate-500 tabular-nums whitespace-nowrap">${formatDateShort(m.createdAt)}</td>
+            <td class="py-3.5 px-4">
+              <div class="font-semibold text-slate-900">${prod ? escapeHtml(prod.name) : 'Unknown Product'}</div>
+              <div class="text-xs font-mono text-slate-400 tabular-nums">${prod ? prod.sku : ''}</div>
+            </td>
+            <td class="py-3.5 px-4 text-right tabular-nums">
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${isPos ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                ${isPos ? '+' + m.changeQty : m.changeQty}
+              </span>
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="px-2.5 py-0.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700">${formatReasonLabel(m.reason)}</span>
+            </td>
+            <td class="py-3.5 px-4 text-xs">
+              <div class="font-mono font-semibold text-sage-800">${escapeHtml(m.referenceCode || '—')}</div>
+              <div class="text-slate-500 max-w-xs truncate">${escapeHtml(m.note || '')}</div>
+            </td>
+            <td class="py-3.5 px-4 text-xs font-medium text-slate-700">${usr ? usr.name : 'System'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. SETTINGS & TEAM VIEW
+    // -----------------------------------------------------------------------
+    function renderSettings() {
+      const db = getDB();
+      const listEl = document.getElementById('team-members-list');
+      listEl.innerHTML = db.users.map(u => {
+        const active = currentUser && currentUser.id === u.id;
+        return `
+          <div class="p-4 rounded-2xl border ${active ? 'border-sage-700 bg-sage-50/40' : 'border-slate-200 bg-white'} flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl ${u.role === 'ADMIN' ? 'bg-sage-700 text-white' : 'bg-amber-100 text-amber-900'} flex items-center justify-center font-display font-bold text-xs">
+                ${u.avatar}
+              </div>
+              <div>
+                <div class="font-display font-bold text-sm text-slate-900">${u.name}</div>
+                <div class="text-xs text-slate-500">${u.email}</div>
+              </div>
+            </div>
+            ${active
+              ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-sage-700 text-white">Active Session</span>`
+              : `<button onclick="switchRole('${u.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 hover:border-sage-700 hover:text-sage-800 transition-colors">Switch to ${u.role}</button>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // 10. DRAWER, TOAST & FORMATTING HELPERS
+    // -----------------------------------------------------------------------
+    function openDrawer(id) {
+      closeAllDrawers();
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('drawer-closed');
+      el.classList.add('drawer-open');
+      lucide.createIcons();
+    }
+
+    function closeAllDrawers() {
+      ['drawer-order', 'drawer-product', 'drawer-restock'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('drawer-open');
+        el.classList.add('drawer-closed');
+      });
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+
+      const styles = {
+        success: 'bg-slate-900 text-white border-sage-600/40',
+        error: 'bg-rose-900 text-white border-rose-500/40',
+        info: 'bg-sage-800 text-white border-sage-400/40'
+      };
+      const icons = {
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        info: 'info'
+      };
+
+      toast.className = `toast-enter pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-xs font-medium ${styles[type] || styles.success}`;
+      toast.innerHTML = `
+        <i data-lucide="${icons[type] || 'check-circle-2'}" class="w-4 h-4 shrink-0 text-sage-200"></i>
+        <span class="flex-1">${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3400);
+    }
+
+    function formatMoney(val) {
+      return '$' + Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatReasonLabel(reason) {
+      const map = {
+        ORDER_OUTBOUND: 'Order Outbound',
+        ORDER_CANCELLED_RESTORE: 'Order Cancelled Restore',
+        SUPPLIER_RESTOCK: 'Supplier Restock',
+        DAMAGED_ADJUSTMENT: 'Damaged / Write-Off',
+        INITIAL_STOCK: 'Initial Stock'
+      };
+      return map[reason] || reason;
+    }
+
+    function formatDateShort(iso) {
+      const d = new Date(iso);
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' +
+             d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatRelativeTime(iso) {
+      const diffMins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+      if (diffMins < 1) return 'Just now';
+      if (diffMins < 60) return `${diffMins}m ago`;
+      const diffHrs = Math.floor(diffMins / 60);
+      if (diffHrs < 24) return `${diffHrs}h ago`;
+      return `${Math.floor(diffHrs / 24)}d ago`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Boot icons & seed database on load
+    window.addEventListener('DOMContentLoaded', () => {
+      getDB();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
